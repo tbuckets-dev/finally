@@ -1,62 +1,64 @@
-# FinAlly — AI Trading Workstation
+# FinAlly — the Finance Ally
 
-A visually stunning AI-powered trading workstation that streams live market data, simulates portfolio trading, and integrates an LLM chat assistant that can analyze positions and execute trades via natural language.
+An AI-powered trading workstation: live-streaming prices, a simulated $10,000 portfolio, and an LLM chat assistant that can analyze your positions and place trades for you. Think Bloomberg terminal with an AI copilot.
 
-Built entirely by coding agents as a capstone project for an agentic AI coding course.
+Built entirely by coding agents as the capstone project for an agentic AI coding course.
 
-## Features
+## Status
 
-- **Live price streaming** via SSE with green/red flash animations
-- **Simulated portfolio** — $10k virtual cash, market orders, instant fills
-- **Portfolio visualizations** — heatmap (treemap), P&L chart, positions table
-- **AI chat assistant** — analyzes holdings, suggests and auto-executes trades
-- **Watchlist management** — track tickers manually or via AI
-- **Dark terminal aesthetic** — Bloomberg-inspired, data-dense layout
+| Component | State |
+|---|---|
+| Market data (simulator + Massive/Polygon.io client, SSE stream) | ✅ Complete — see `planning/MARKET_DATA_SUMMARY.md` |
+| Backend API, database, LLM chat | 🚧 Planned |
+| Frontend (Next.js) | 🚧 Planned |
+| Docker, start scripts, E2E tests | 🚧 Planned |
 
-## Architecture
+The full specification is in [`planning/PLAN.md`](planning/PLAN.md).
 
-Single Docker container serving everything on port 8000:
+## Stack
 
-- **Frontend**: Next.js (static export) with TypeScript and Tailwind CSS
-- **Backend**: FastAPI (Python/uv) with SSE streaming
-- **Database**: SQLite with lazy initialization
-- **AI**: LiteLLM → OpenRouter (Cerebras inference) with structured outputs
-- **Market data**: Built-in GBM simulator (default) or Massive API (optional)
+- **Backend:** FastAPI (Python, managed with `uv`), SQLite, Server-Sent Events
+- **Frontend:** Next.js + TypeScript (static export), Tailwind, Lightweight Charts
+- **AI:** LiteLLM → OpenRouter (Cerebras inference), structured outputs
+- **Deployment:** single Docker container on port 8000
 
-## Quick Start
+## Quick start (planned)
 
 ```bash
-# Clone and configure
-cp .env.example .env
-# Add your OPENROUTER_API_KEY to .env
-
-# Run with Docker
-docker build -t finally .
-docker run -v finally-data:/app/db -p 8000:8000 --env-file .env finally
-
-# Open http://localhost:8000
+cp .env.example .env        # add your OPENROUTER_API_KEY
+./scripts/start_mac.sh      # or scripts/start_windows.ps1
+# open http://localhost:8000
 ```
 
-## Environment Variables
+## Try what exists today
 
-| Variable | Required | Description |
+```bash
+cd backend
+uv sync --extra dev
+uv run market_data_demo.py   # live terminal dashboard of simulated prices
+uv run pytest                # market data test suite
+```
+
+## Configuration
+
+| Variable | Required | Purpose |
 |---|---|---|
-| `OPENROUTER_API_KEY` | Yes | OpenRouter API key for AI chat |
-| `MASSIVE_API_KEY` | No | Massive (Polygon.io) key for real market data; omit to use simulator |
-| `LLM_MOCK` | No | Set `true` for deterministic mock LLM responses (testing) |
+| `OPENROUTER_API_KEY` | Yes (for chat) | LLM access via OpenRouter |
+| `MASSIVE_API_KEY` | No | Real market data; the built-in simulator is used if unset |
+| `LLM_MOCK` | No | `true` for deterministic mock chat responses (testing) |
+| `DB_PATH` | No | SQLite file location; defaults to `db/finally.db` |
 
-## Project Structure
+## Project layout
 
 ```
-finally/
-├── frontend/    # Next.js static export
-├── backend/     # FastAPI uv project
-├── planning/    # Project documentation and agent contracts
-├── test/        # Playwright E2E tests
-├── db/          # SQLite volume mount (runtime)
-└── scripts/     # Start/stop helpers
+backend/    FastAPI app (uv project) — market data lives in app/market/
+frontend/   Next.js app (planned)
+planning/   Specs and agent coordination docs
+scripts/    Start/stop scripts (planned)
+test/       Playwright E2E tests (planned)
+db/         SQLite volume mount (runtime)
 ```
 
 ## License
 
-See [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
