@@ -5,53 +5,58 @@ from __future__ import annotations
 from abc import ABC, abstractmethod
 
 
+class MarketDataUnavailableError(Exception):
+    """The source could not answer right now (network error, rate limit, not loaded yet).
+
+    Distinct from "this ticker does not exist": callers turn it into a
+    "try again in a moment" message instead of "unknown ticker".
+    """
+
+
 class MarketDataSource(ABC):
     """Contract for market data providers.
 
-    Implementations push price updates into a shared PriceCache on their own
-    schedule. Downstream code never calls the data source directly for prices —
-    it reads from the cache.
+    Sources push prices into a shared PriceCache on their own schedule.
+    Consumers read the cache; they never ask a source for a price.
+
+    All methods must be called from the event loop (not from a thread pool).
 
     Lifecycle:
         source = create_market_data_source(cache)
-        await source.start(["AAPL", "GOOGL", ...])
-        # ... app runs ...
+        await source.start(["AAPL", "GOOGL"])
         await source.add_ticker("TSLA")
         await source.remove_ticker("GOOGL")
-        # ... app shutting down ...
         await source.stop()
     """
 
     @abstractmethod
     async def start(self, tickers: list[str]) -> None:
-        """Begin producing price updates for the given tickers.
-
-        Starts a background task that periodically writes to the PriceCache.
-        Must be called exactly once. Calling start() twice is undefined behavior.
-        """
+        """Seed the cache (as far as possible) and start the background task. Call once."""
 
     @abstractmethod
     async def stop(self) -> None:
-        """Stop the background task and release resources.
-
-        Safe to call multiple times. After stop(), the source will not write
-        to the cache again.
-        """
+        """Cancel the background task. Idempotent. No cache writes afterwards."""
 
     @abstractmethod
     async def add_ticker(self, ticker: str) -> None:
-        """Add a ticker to the active set. No-op if already present.
+        """Track a ticker. No-op if already tracked.
 
-        The next update cycle will include this ticker.
+        Best effort: when this returns, the cache should already hold a price
+        if the source can get one cheaply. Never raises for network errors.
         """
 
     @abstractmethod
     async def remove_ticker(self, ticker: str) -> None:
-        """Remove a ticker from the active set. No-op if not present.
-
-        Also removes the ticker from the PriceCache.
-        """
+        """Stop tracking a ticker and remove it from the cache. No-op if absent."""
 
     @abstractmethod
     def get_tickers(self) -> list[str]:
-        """Return the current list of actively tracked tickers."""
+        """Currently tracked tickers."""
+
+    @abstractmethod
+    async def validate_ticker(self, ticker: str) -> bool:
+        """True if the source can provide prices for this ticker.
+
+        Returns False for a ticker that does not exist.
+        Raises MarketDataUnavailableError if the source cannot tell right now.
+        """

@@ -8,7 +8,7 @@ Built entirely by coding agents as the capstone project for an agentic AI coding
 
 | Component | State |
 |---|---|
-| Market data (simulator + Massive/Polygon.io client, SSE stream) | ✅ Complete — see `planning/MARKET_DATA_SUMMARY.md` |
+| Market data (simulator + Massive/Polygon.io client, SSE stream) | ✅ Complete — see `planning/MARKET_DATA_SUMMARY.md` (design: `planning/MARKET_DATA_DESIGN.md`) |
 | Backend API, database, LLM chat | 🚧 Planned |
 | Frontend (Next.js) | 🚧 Planned |
 | Docker, start scripts, E2E tests | 🚧 Planned |
@@ -45,6 +45,7 @@ uv run pytest                # market data test suite
 |---|---|---|
 | `OPENROUTER_API_KEY` | Yes (for chat) | LLM access via OpenRouter |
 | `MASSIVE_API_KEY` | No | Real market data; the built-in simulator is used if unset |
+| `MASSIVE_POLL_INTERVAL` | No | Seconds between Massive polls on paid plans (default 15). The free Massive plan only provides static end-of-day prices, so the simulator is the better demo |
 | `LLM_MOCK` | No | `true` for deterministic mock chat responses (testing) |
 | `DB_PATH` | No | SQLite file location; defaults to `db/finally.db` |
 

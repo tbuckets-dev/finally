@@ -142,6 +142,9 @@ OPENROUTER_API_KEY=your-openrouter-api-key-here
 # If not set, the built-in market simulator is used (recommended for most users)
 MASSIVE_API_KEY=
 
+# Optional: seconds between Massive snapshot polls on paid plans (default 15; 2-5 on Advanced)
+MASSIVE_POLL_INTERVAL=
+
 # Optional: Set to "true" for deterministic mock LLM responses (testing)
 LLM_MOCK=false
 
@@ -153,6 +156,7 @@ DB_PATH=
 
 - If `MASSIVE_API_KEY` is set and non-empty → backend uses Massive REST API for market data
 - If `MASSIVE_API_KEY` is absent or empty → backend uses the built-in market simulator
+- `MASSIVE_POLL_INTERVAL` is ignored (default 15) if empty, non-numeric or ≤ 0
 - If `LLM_MOCK=true` → backend returns deterministic mock LLM responses (for E2E tests); no API key needed
 - `DB_PATH` defaults to `/app/db/finally.db` in the container (set in the Dockerfile) and to `<project root>/db/finally.db` when running locally with `uv run`
 
@@ -184,10 +188,11 @@ Both the simulator and the Massive client implement the same abstract interface.
 
 - REST API polling (not WebSocket) — simpler, works on all tiers
 - Polls for the union of all tracked tickers on a configurable interval
-- Free tier (5 calls/min): poll every 15 seconds
-- Paid tiers: poll every 2-15 seconds depending on tier
+- The plan is detected at runtime (see `planning/MARKET_DATA_DESIGN.md` §9):
+  - Free Basic tier (5 calls/min, no snapshot access): **end-of-day prices only**, from the grouped-daily endpoint, refreshed every 15 minutes. Prices are real but static; the simulator gives a livelier demo
+  - Paid tiers: Full Market Snapshot polled every `MASSIVE_POLL_INTERVAL` seconds (15-min delayed on Starter/Developer, real-time on Advanced/Business)
 - Parses REST response into the same format as the simulator
-- A newly added ticker has no price until the next poll completes
+- A newly added ticker is priced immediately when possible (one single-ticker snapshot on paid tiers, from memory in end-of-day mode); otherwise it gets a price on the next poll
 
 ### Tracked Tickers
 
