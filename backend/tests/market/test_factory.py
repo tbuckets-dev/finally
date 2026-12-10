@@ -77,3 +77,30 @@ class TestFactory:
 
         assert isinstance(source, MassiveDataSource)
         assert source._cache is cache
+
+
+class TestPollInterval:
+    """MASSIVE_POLL_INTERVAL parsing."""
+
+    def _interval(self, value):
+        env = {"MASSIVE_API_KEY": "k"}
+        if value is not None:
+            env["MASSIVE_POLL_INTERVAL"] = value
+        with patch.dict(os.environ, env, clear=True):
+            return create_market_data_source(PriceCache())._interval
+
+    def test_default(self):
+        assert self._interval(None) == 15.0
+
+    def test_custom(self):
+        assert self._interval("2.5") == 2.5
+
+    def test_empty_falls_back(self):
+        assert self._interval("") == 15.0
+
+    def test_invalid_falls_back(self):
+        assert self._interval("fast") == 15.0
+
+    def test_non_positive_falls_back(self):
+        assert self._interval("0") == 15.0
+        assert self._interval("-3") == 15.0
