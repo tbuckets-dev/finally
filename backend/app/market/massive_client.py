@@ -181,7 +181,9 @@ class MassiveDataSource(MarketDataSource):
                     return False
                 if not _is_not_authorized(e):
                     raise MarketDataUnavailableError(f"Massive error: {e}") from e
-                await self._switch_to_eod()  # fall through to the eod check
+                # Must not raise from inside this except block: an exception here
+                # would bypass the handler below and escape as a non-domain error.
+                await self._switch_to_eod_safely()  # fall through to the eod check
             except Exception as e:  # network, retries exhausted on 429/5xx, ...
                 raise MarketDataUnavailableError(f"Massive unreachable: {e}") from e
             else:

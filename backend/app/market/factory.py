@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 
 from .cache import PriceCache
@@ -16,7 +17,7 @@ DEFAULT_MASSIVE_POLL_INTERVAL = 15.0
 
 
 def _poll_interval_from_env() -> float:
-    """MASSIVE_POLL_INTERVAL in seconds. Empty/invalid/<=0 falls back to the default."""
+    """MASSIVE_POLL_INTERVAL in seconds. Empty/invalid/nan/inf/<=0 falls back to the default."""
     raw = os.environ.get("MASSIVE_POLL_INTERVAL", "").strip()
     if not raw:
         return DEFAULT_MASSIVE_POLL_INTERVAL
@@ -25,8 +26,8 @@ def _poll_interval_from_env() -> float:
     except ValueError:
         logger.warning("Ignoring invalid MASSIVE_POLL_INTERVAL=%r", raw)
         return DEFAULT_MASSIVE_POLL_INTERVAL
-    if value <= 0:
-        logger.warning("Ignoring non-positive MASSIVE_POLL_INTERVAL=%r", raw)
+    if not math.isfinite(value) or value <= 0:
+        logger.warning("Ignoring non-positive or non-finite MASSIVE_POLL_INTERVAL=%r", raw)
         return DEFAULT_MASSIVE_POLL_INTERVAL
     return value
 

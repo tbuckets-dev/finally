@@ -104,3 +104,8 @@ class TestPollInterval:
     def test_non_positive_falls_back(self):
         assert self._interval("0") == 15.0
         assert self._interval("-3") == 15.0
+
+    def test_non_finite_falls_back(self):
+        # Regression: float() accepts these; inf would make the poller sleep forever
+        for raw in ("nan", "inf", "-inf", "Infinity"):
+            assert self._interval(raw) == 15.0

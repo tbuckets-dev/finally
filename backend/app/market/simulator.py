@@ -217,6 +217,7 @@ class SimulatorDataSource(MarketDataSource):
         self._task: asyncio.Task | None = None
 
     async def start(self, tickers: list[str]) -> None:
+        tickers = list(dict.fromkeys(t.upper().strip() for t in tickers))  # same as Massive
         self._sim = GBMSimulator(
             tickers=tickers,
             event_probability=self._event_prob,
