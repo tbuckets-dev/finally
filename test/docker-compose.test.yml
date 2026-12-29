@@ -1,0 +1,52 @@
+# E2E test stack: the FinAlly app (mock LLM, throwaway DB) + a Playwright runner.
+#
+#   docker compose -f test/docker-compose.test.yml up --build \
+#       --abort-on-container-exit --exit-code-from playwright
+#   docker compose -f test/docker-compose.test.yml down -v
+#
+# Reports land in test/playwright-report and test/test-results on the host.
+
+name: finally-e2e
+
+services:
+  # Service is NOT called "app": Chromium HSTS-preloads the .app TLD and would force https://app:8000.
+  finally:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      LLM_MOCK: "true"
+      OPENROUTER_API_KEY: ""
+      MASSIVE_API_KEY: ""   # always use the simulator
+      DB_PATH: /app/db/finally.db
+    volumes:
+      # Fresh, throwaway database for every run (no named volume).
+      - type: tmpfs
+        target: /app/db
+        tmpfs:
+          mode: 01777
+    healthcheck:
+      # The python:slim image has no curl; use the interpreter that runs the app.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  playwright:
+    # Must match the @playwright/test version in test/package.json.
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    depends_on:
+      finally:
+        condition: service_healthy
+    working_dir: /e2e
+    environment:
+      BASE_URL: http://finally:8000
+      CI: "true"
+    volumes:
+      - ./:/e2e
+      # Keep the host's node_modules (possibly macOS builds) out of the Linux container.
+      - /e2e/node_modules
+    ipc: host
+    init: true
+    command: ["/bin/sh", "-c", "npm ci --no-audit --no-fund && npx playwright test"]

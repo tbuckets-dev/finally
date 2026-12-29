@@ -1,0 +1,26 @@
+# Convenience wrapper equivalent to:
+#   docker run -v finally-data:/app/db -p 8000:8000 --env-file .env finally
+# Usage: docker compose up --build   (then open http://localhost:8000)
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: finally
+    ports:
+      - "8000:8000"
+    volumes:
+      - finally-data:/app/db
+    env_file:
+      - path: .env
+        required: false # app still starts without it; LLM chat needs OPENROUTER_API_KEY
+    environment:
+      # Pin the in-container path: a blank DB_PATH= copied from .env.example must not override it.
+      DB_PATH: /app/db/finally.db
+    restart: unless-stopped
+
+volumes:
+  finally-data:
+    # Fixed name so the start scripts and compose share the same data.
+    name: finally-data

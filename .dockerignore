@@ -1,0 +1,41 @@
+# Keep the build context small and secrets out of the image.
+.git
+.github
+.claude
+.env
+.env.*
+!.env.example
+
+# Python
+**/__pycache__
+**/*.pyc
+**/.venv
+**/.pytest_cache
+**/.ruff_cache
+**/.mypy_cache
+**/.coverage
+**/htmlcov
+backend/tests
+backend/static
+
+# Node / Next.js
+**/node_modules
+frontend/.next
+frontend/out
+frontend/coverage
+
+# Runtime data and test artefacts
+db/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+test/
+test-results/
+playwright-report/
+planning/
+
+# OS / editor noise
+.DS_Store
+.idea
+.vscode
